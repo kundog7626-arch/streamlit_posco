@@ -33,3 +33,20 @@
    ```
 
 API 키는 `secrets.toml`이나 코드에 커밋하지 마세요.
+
+## 이메일 요약 설정
+
+답변 요약 이메일 기능은 SMTP를 사용합니다. Streamlit Community Cloud의 **Settings → Secrets**에 아래 값을 추가하세요. 포트 587은 STARTTLS 방식이고, 포트 465를 쓰는 SMTP 서비스는 `SMTP_USE_SSL = true`로 설정합니다.
+
+```toml
+OPENAI_API_KEY = "sk-..."
+
+SMTP_HOST = "smtp.example.com"
+SMTP_PORT = 587
+SMTP_USERNAME = "sender@example.com"
+SMTP_PASSWORD = "smtp-app-password"
+SMTP_USE_SSL = false
+EMAIL_RECIPIENT = "recipient@example.com" # 선택 사항: 수신자 기본값
+```
+
+일부 이메일 서비스는 일반 로그인 비밀번호가 아닌 앱 비밀번호를 요구합니다. SMTP 비밀번호 역시 Secrets에만 저장하세요.
