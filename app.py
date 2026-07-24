@@ -41,9 +41,19 @@ def get_client() -> OpenAI | None:
 
 @st.cache_data(ttl=300, show_spinner=False)
 def get_stock_quotes() -> list[dict[str, float | str]]:
-    """Fetch recent closing prices for the selected Korean large-cap stocks."""
-    data = yf.download(
-        list(KOREA_TOP_10.values()),
+    """Fetch the latest intraday price, falling back to the latest daily close."""
+    tickers = list(KOREA_TOP_10.values())
+    intraday = yf.download(
+        tickers,
+        period="1d",
+        interval="1m",
+        auto_adjust=False,
+        progress=False,
+        group_by="ticker",
+        threads=True,
+    )
+    daily = yf.download(
+        tickers,
         period="5d",
         interval="1d",
         auto_adjust=False,
@@ -54,8 +64,10 @@ def get_stock_quotes() -> list[dict[str, float | str]]:
     quotes: list[dict[str, float | str]] = []
     for name, ticker in KOREA_TOP_10.items():
         try:
-            closes = data[ticker]["Close"].dropna()
-            latest, previous = float(closes.iloc[-1]), float(closes.iloc[-2])
+            daily_closes = daily[ticker]["Close"].dropna()
+            intraday_closes = intraday[ticker]["Close"].dropna()
+            latest = float(intraday_closes.iloc[-1]) if not intraday_closes.empty else float(daily_closes.iloc[-1])
+            previous = float(daily_closes.iloc[-2])
             change = (latest - previous) / previous * 100
             quotes.append({"name": name, "price": latest, "change": change})
         except (KeyError, IndexError, TypeError):
@@ -64,7 +76,7 @@ def get_stock_quotes() -> list[dict[str, float | str]]:
 
 
 def render_stock_ticker() -> None:
-    st.caption("국내 시가총액 상위 주요 10종목 · Yahoo Finance 기준 · 5분마다 갱신")
+    st.caption("국내 시가총액 상위 주요 10종목 · Yahoo Finance 기준 · 장중 최근 체결가 · 5분마다 갱신")
     try:
         quotes = get_stock_quotes()
     except Exception:
